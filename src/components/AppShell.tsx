@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { WifiOff } from "lucide-react";
 import { useAppView, type AppView } from "../hooks/useAppView";
 import { useCleanupBacklog } from "../hooks/useCleanupBacklog";
@@ -110,7 +110,14 @@ export function AppShell() {
     };
   }, []);
 
-  const { refreshSoon } = sessions;
+  const { refreshSoon, reload: reloadSessions } = sessions;
+
+  // Coming back to the Sessions page reloads the list in place (the first load is useSessions' own).
+  const previousViewRef = useRef(view);
+  useEffect(() => {
+    if (view === "sessions" && previousViewRef.current !== "sessions") void reloadSessions();
+    previousViewRef.current = view;
+  }, [view, reloadSessions]);
 
   const resumeOpen = useCallback(async () => {
     setResumingOpen(true);

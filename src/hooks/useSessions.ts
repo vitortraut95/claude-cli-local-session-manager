@@ -733,6 +733,8 @@ export function useSessions(problems: TaskProblems = NO_PROBLEMS) {
     toggleSelect,
     clearSelection,
     refresh,
+    /** Reloads in place, without the loading placeholder. */
+    reload: loadSessions,
     refreshSoon,
     removeSession,
     removeSessions,
