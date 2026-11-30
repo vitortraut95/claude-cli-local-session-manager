@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Usage (inside heavy-run's cgroup scope): heavy-run-scope <need-file> <command> [args...]
+#
+# Runs the command and samples, every second, how much memory the scope really needs: anon + shmem
+# from its memory.stat. Not memory.peak: that counts the page cache a run reads through, which fills
+# up to the cap on its own, so learning from it would only ratchet the caps up. The largest value
+# (MB) is written to <need-file> as it grows, so a run the OOM killer stops still leaves it behind.
+# The command's exit status is passed on unchanged.
+need_file=$1
+shift
+stat="/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup 2>/dev/null)/memory.stat"
+sample() {
+  awk '$1 == "anon" || $1 == "shmem" { sum += $2 } END { print int(sum / 1048576) }' "$stat" \
+    2>/dev/null
+}
+
+sampler=
+if [ -r "$stat" ]; then
+  (
+    max=0
+    while :; do
+      now=$(sample)
+      if [ "${now:-0}" -gt "$max" ]; then
+        max=$now
+        echo "$max" >"$need_file"
+      fi
+      sleep 1
+    done
+  ) &
+  sampler=$!
+fi
+
+"$@"
+status=$?
+[ -n "$sampler" ] && kill "$sampler" 2>/dev/null
+exit "$status"

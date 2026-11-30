@@ -163,7 +163,7 @@ process.stderr.write(
     `--max-old-space-size yourself, heavy-run sets it. If other sessions hold every slot it ` +
     `waits (up to 15 min, then exit 75 with nothing run — retry later); for a long run use ` +
     `run_in_background. A \`docker run\` (build/test in a container) gets the same caps. In a ` +
-    `worktree, don't install dependencies unless the run really needs them. Exit 137 = over the RAM cap, 134 = over the heap cap — neither is a ` +
+    `worktree, don't install dependencies unless the run really needs them. Exit 137 (or 143 with the OOM-kill message) = over the RAM cap, 134 = over the heap cap — neither is a ` +
     `failing test.\n`,
 );
 process.exit(2);

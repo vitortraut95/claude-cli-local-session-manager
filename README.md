@@ -119,10 +119,11 @@ opens the browser. Stop the app by closing that terminal.
   free slot across every session and for free RAM (see Limits) — except light commands (`git
   commit`/`push`, lint of explicit files, tests of explicit files or folders), which skip the slot
   queue and only wait for up to 2 GB free, so a quick commit never waits behind a long
-  build. The hook lets through, without heavy-run, a `git commit`/`push` whose repo has no hook to
+  build (in `auto`, one that learned it needs more than 2 GB — a commit hook that typechecks the
+  whole project — takes a slot like a heavy run). The hook lets through, without heavy-run, a `git commit`/`push` whose repo has no hook to
   run and eslint on up to 20 explicit files. Every heavy-run command runs
   in its own cgroup with a RAM/CPU cap (`systemd-run --user --scope`) at low CPU/IO priority, and
-  caps Node's heap at ~85% of the RAM cap (a `docker run` gets the same caps as flags) — so a runaway run fails alone (137 = RAM cap, 134 =
+  caps Node's heap at ~85% of the RAM cap (a `docker run` gets the same caps as flags) — so a runaway run fails alone (137/143 with the OOM-kill message = RAM cap, 134 =
   heap cap) instead of freezing the machine. It also refuses to start (exit 75) when the temp dir can't fit 512 MB — `/tmp` is often a tmpfs with a per-user quota, and builds writing there die halfway. Dev-server containers (`docker run … next dev`,
   `yarn dev`, vite, storybook) are blocked too and started as `heavy-run --preview docker run …`
   (a detached `heavy-run docker run -d …` of a dev server counts as a preview even without the flag):
@@ -132,17 +133,20 @@ opens the browser. Stop the app by closing that terminal.
   nothing ran) instead of hanging the session
 - **Heavy-command limits** (`orchestrator.heavyLimits`, Task queue window): `auto` (the default,
   also when the file has no such field) derives the slots, RAM and CPU caps from this machine's RAM
-  and cores and from what each kind of command used before. Every run records its peak memory
-  (`memory.peak` of its own cgroup, as `peakMb` in `history.jsonl`, with `key` = `<repo>:<kind>`;
-  a worktree under `<repo>/.claude/worktrees/` counts as its main repo). Kinds: build, install,
+  and cores and from what each kind of command used before. Every run records the memory it needed
+  (`needMb` in `history.jsonl`: the largest anon + shmem of its own cgroup, sampled every second by
+  `scripts/heavy-run-scope` — not `memory.peak`, which counts page cache and fills up to the cap;
+  a run the OOM killer stopped records its whole cap), with `key` = `<repo>:<kind>` (a worktree
+  under `<repo>/.claude/worktrees/` counts as its main repo). Kinds: build, install,
   typecheck, test-full, test-files, lint, git, docker, other. A heavy run waits for 1.2× the
   largest of its last 10 peaks to be free (default per kind until one has run, never more than half
   the RAM); its RAM cap is 2× that, between 4 GB and half the RAM; the slots are only an upper bound
-  (cores / 4). A run counts as taking its RAM for 60 s after it starts, so the next one doesn't see
-  that RAM as free. Each preview gets 20% of the RAM (4–8 GB) and previews together at most 40%.
+  (cores / 4), and their CPU caps add up to all cores but 2. While a run is alive the RAM it waited
+  for and hasn't used yet stays reserved, so the next one doesn't see it as free while it grows. Each preview gets 20% of the RAM (4–8 GB) and previews together at most 40%.
   `manual` uses the numbers in the Task queue window (test/preview slots, RAM and CPU per run). A
-  run's peak is only learned where the kernel exposes `memory.peak` and the command ran in the
-  scope (not `docker run`)
+  run's need is only learned when the command ran in the scope: a `docker run` — also one a script
+  starts inside a heavy run — is outside it, with no cap of its own unless the script passes
+  `--memory`/`--cpus`
 - **Task worktree setup** — automatic, nothing to configure: a new task worktree gets a copy of
   the main checkout's gitignored `.env*` files, since git only checks out tracked files, and a
   symlink to each of its `node_modules` (root and workspaces) when the worktree's lockfiles are
