@@ -23,6 +23,11 @@ void test("headings ignore case and accents", () => {
   assert.equal(isTestPlan("## CENARIOS DE TESTE\n- open the page"), true);
 });
 
+void test("each heading word also matches its plural", () => {
+  assert.equal(isTestPlan("Cenários de testes:\n1. Em todas as páginas\n- O H1 bate"), true);
+  assert.equal(isTestPlan("Cenário de teste\n- open the page"), true);
+});
+
 void test("a heading only counts at the start of a line", () => {
   assert.equal(isTestPlan("We still need cenários de teste here.\n- something else"), false);
 });

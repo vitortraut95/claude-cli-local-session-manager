@@ -3,8 +3,8 @@ import type { BoardIssue, IssueComment } from "./types.js";
 
 /**
  * Finds a ticket's test plan in its comments: either a testing heading (`testPlanHeadings` in
- * `boardWatcher.json`, else `DEFAULT_TEST_PLAN_HEADINGS`; case and accents ignored) starting a
- * line, followed by any list (numbered, bullets or numbered subheadings), or, with no heading, two
+ * `boardWatcher.json`, else `DEFAULT_TEST_PLAN_HEADINGS`; case, accents and plurals ignored)
+ * starting a line, followed by any list (numbered, bullets or numbered subheadings), or, with no heading, two
  * or more list items starting with a testing verb ("Conferir se…", "Abrir…"). A
  * test report ("Resultado: aprovado", "QA: reprovado") posted after the latest plan means it was
  * tested; a new plan after a report means it needs testing again. A report is never a plan, even
@@ -30,8 +30,15 @@ function planHeading(headings: readonly string[]): RegExp {
   const key = headings.join("\n");
   let pattern = headingPatterns.get(key);
   if (!pattern) {
+    // Each word also matches its plural ("teste" → "testes") and any spacing between words.
     const alternatives = headings
-      .map((h) => fold(h.trim()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .map((h) =>
+        fold(h)
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((word) => `${word.replace(/s$/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}s?`)
+          .join("\\s+"),
+      )
       .filter(Boolean);
     pattern = alternatives.length
       ? new RegExp(`(^|\\n)\\s*(\\*\\*|#+\\s*)?\\s*(${alternatives.join("|")})(?![\\p{L}\\p{N}])`, "u")

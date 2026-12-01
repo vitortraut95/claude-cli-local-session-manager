@@ -36,7 +36,7 @@ only for what passes the heuristic.
 ### Test plan (`testPlan.ts`)
 
 - Has a plan: a comment with a line starting with a test plan heading ("How to test", "Como
-  testar", "Cenários de teste"…, case and accents ignored) and a list, or two or more steps
+  testar", "Cenários de teste"…; case, accents and plurals ignored) and a list, or two or more steps
   starting with a testing verb. The headings are editable in the test queue card of the
   Automation modal (`testPlanHeadings` in `boardWatcher.json`; empty = the defaults).
 - Tested: a "Test report" / "Teste da tarefa … Resultado:" comment **after** the latest plan. A
