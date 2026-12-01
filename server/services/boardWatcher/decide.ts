@@ -1,6 +1,6 @@
 import { businessMinutesBetween, isBusinessTime, localDay } from "./businessTime.js";
 import type { DecisionContext, WatcherWork } from "../../../shared/boardWatcher.js";
-import { rulesOf, type BoardWatcherConfig } from "./config.js";
+import { rulesOf, testPlanHeadingsOf, type BoardWatcherConfig } from "./config.js";
 import { gradeDescription } from "./descriptionGate.js";
 import {
   isFailedTestReport,
@@ -137,7 +137,7 @@ export function decideIssues(
   for (const issue of testsInOrder) {
     const subject = issue.key;
     const byHand = forced.has(subject);
-    const plan = testPlanStatus(issue.comments);
+    const plan = testPlanStatus(issue.comments, testPlanHeadingsOf(config));
     // Started by hand: tested whatever it was skipped for, with or without a plan.
     const skipReason = (): string | null => {
       if (rules.testSkipsOwnTickets && issue.assigneeId === config.me) {

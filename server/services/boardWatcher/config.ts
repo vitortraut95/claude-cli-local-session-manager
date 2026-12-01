@@ -2,6 +2,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   AUTOMATION_RULES,
+  DEFAULT_TEST_PLAN_HEADINGS,
   type AutomationRule,
   type AutomationRules,
 } from "../../../shared/boardWatcher.js";
@@ -73,6 +74,8 @@ export type BoardWatcherConfig = BoardWatcherLimits & {
   inProgressStatusId?: string;
   /** What holds each automation back (`AUTOMATION_RULES`), each on unless false. */
   rules?: Partial<AutomationRules>;
+  /** Headings that start a test plan in a comment; `DEFAULT_TEST_PLAN_HEADINGS` without it. */
+  testPlanHeadings?: string[];
   /** Visible actions (comment, approve, claim) only happen inside these, unless a
    *  `*BusinessHoursOnly` rule is off. */
   businessHours: BusinessHours;
@@ -128,6 +131,16 @@ export const DEFAULT_LIMITS: BoardWatcherLimits = {
   waitingNoticeEveryMinutes: 30,
   networkNoticeEveryMinutes: 120,
 };
+
+/** The test plan headings in use. */
+export function testPlanHeadingsOf(
+  config: Pick<BoardWatcherConfig, "testPlanHeadings"> | null | undefined,
+): string[] {
+  const headings = config?.testPlanHeadings?.filter(
+    (h): h is string => typeof h === "string" && h.trim() !== "",
+  );
+  return headings?.length ? headings : [...DEFAULT_TEST_PLAN_HEADINGS];
+}
 
 const ALL_RULES: AutomationRule[] = Object.values(AUTOMATION_RULES).flat();
 

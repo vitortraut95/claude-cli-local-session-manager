@@ -1,5 +1,5 @@
 import { GitPullRequest } from "lucide-react";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLanguage } from "../hooks/useLanguage";
 import { useReviewSkill } from "../hooks/useReviewSkill";
 import { SkillPreferenceSelect } from "./SkillPreferenceSelect";
@@ -21,6 +21,9 @@ type ModesEditorProps = {
   /** What holds each automation back, listed in its card when on (the Automation modal only). */
   rules?: AutomationRules;
   onRulesChange?: (rules: Partial<AutomationRules>) => void;
+  /** Headings that start a test plan in a comment (the Automation modal only). */
+  testPlanHeadings?: string[];
+  onTestPlanHeadingsChange?: (headings: string[]) => void;
 };
 
 type OnOffOption = { on: boolean; label: TranslationKey; selectedClass: string };
@@ -195,6 +198,48 @@ function RuleOptions({
   );
 }
 
+/** The headings that make a comment a test plan, one per line, saved on blur. */
+function TestPlanHeadingsField({
+  headings,
+  disabled,
+  onChange,
+}: {
+  headings: string[];
+  disabled: boolean;
+  onChange: (headings: string[]) => void;
+}) {
+  const { t } = useLanguage();
+  const saved = headings.join("\n");
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    setDraft(null);
+    const next = draft
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (next.join("\n") !== saved) onChange(next);
+  };
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+        {t("automationModes.testQueue.planHeadings")}
+      </span>
+      <textarea
+        value={draft ?? saved}
+        disabled={disabled}
+        rows={5}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={commit}
+        className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+      />
+      <span className="text-xs text-gray-500 dark:text-gray-400">
+        {t("automationModes.testQueue.planHeadings.help")}
+      </span>
+    </label>
+  );
+}
+
 /** The code review skill the reviews run, chosen right in the card; without it code review
  *  can't be turned on. */
 function ReviewSkillField({ reviewSkill }: { reviewSkill: ReturnType<typeof useReviewSkill> }) {
@@ -235,6 +280,8 @@ export function AutomationModesEditor({
   focus,
   rules,
   onRulesChange,
+  testPlanHeadings,
+  onTestPlanHeadingsChange,
 }: ModesEditorProps) {
   const { t } = useLanguage();
   const setFeature = (key: keyof AutomationFeatures, value: boolean) => onChange({ [key]: value });
@@ -329,6 +376,13 @@ export function AutomationModesEditor({
               disabled={disabled}
               onChange={onRulesChange}
             />
+            {testPlanHeadings && onTestPlanHeadingsChange && rules?.testRequiresPlan !== false && (
+              <TestPlanHeadingsField
+                headings={testPlanHeadings}
+                disabled={disabled}
+                onChange={onTestPlanHeadingsChange}
+              />
+            )}
           </>
         )}
       </Card>

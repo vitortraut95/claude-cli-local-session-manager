@@ -1,9 +1,11 @@
+import { DEFAULT_TEST_PLAN_HEADINGS } from "../../../shared/boardWatcher.js";
 import type { BoardIssue, IssueComment } from "./types.js";
 
 /**
- * Finds a ticket's test plan in its comments: either a testing heading ("How to test", "Como
- * testar"…) followed by any list (numbered, bullets or numbered subheadings), or, with no
- * heading, two or more list items starting with a testing verb ("Conferir se…", "Abrir…"). A
+ * Finds a ticket's test plan in its comments: either a testing heading (`testPlanHeadings` in
+ * `boardWatcher.json`, else `DEFAULT_TEST_PLAN_HEADINGS`; case and accents ignored) starting a
+ * line, followed by any list (numbered, bullets or numbered subheadings), or, with no heading, two
+ * or more list items starting with a testing verb ("Conferir se…", "Abrir…"). A
  * test report ("Resultado: aprovado", "QA: reprovado") posted after the latest plan means it was
  * tested; a new plan after a report means it needs testing again. A report is never a plan, even
  * though it lists steps.
@@ -14,8 +16,31 @@ export type TestPlanStatus =
   | { state: "tested"; plan: IssueComment }
   | { state: "pending"; plan: IssueComment };
 
-const PLAN_HEADING =
-  /(^|\n)\s*(\*\*|#+\s*)?\s*(como testar|como validar|pra testar|para testar|roteiro de teste|passo a passo de teste|how to test|test plan)\b/i;
+/** Lowercase, without accents, so "Cenários" matches "cenarios". */
+function fold(text: string): string {
+  return text
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase();
+}
+
+const headingPatterns = new Map<string, RegExp>();
+
+function planHeading(headings: readonly string[]): RegExp {
+  const key = headings.join("\n");
+  let pattern = headingPatterns.get(key);
+  if (!pattern) {
+    const alternatives = headings
+      .map((h) => fold(h.trim()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+      .filter(Boolean);
+    pattern = alternatives.length
+      ? new RegExp(`(^|\\n)\\s*(\\*\\*|#+\\s*)?\\s*(${alternatives.join("|")})(?![\\p{L}\\p{N}])`, "u")
+      : /$^/;
+    headingPatterns.set(key, pattern);
+  }
+  return pattern;
+}
+
 const LIST_ITEM = /^\s*(#+\s*)?([-*•]|\d+[.)])\s+\S/m;
 const TEST_STEP =
   /^\s*([-*•]|\d+[.)])\s+(\*\*)?(verificar|conferir|checar|testar|validar|abrir|acessar|clicar|check|verify|open|click)\b/gim;
@@ -35,15 +60,21 @@ export function isFailedTestReport(body: string): boolean {
   return TEST_REPORT.some((pattern) => FAILED_VERDICT.test(pattern.exec(body)?.[0] ?? ""));
 }
 
-export function isTestPlan(body: string): boolean {
+export function isTestPlan(
+  body: string,
+  headings: readonly string[] = DEFAULT_TEST_PLAN_HEADINGS,
+): boolean {
   if (isTestReport(body)) return false;
-  if (PLAN_HEADING.test(body) && LIST_ITEM.test(body)) return true;
+  if (planHeading(headings).test(fold(body)) && LIST_ITEM.test(body)) return true;
   return (body.match(TEST_STEP)?.length ?? 0) >= 2;
 }
 
-export function testPlanStatus(comments: IssueComment[]): TestPlanStatus {
+export function testPlanStatus(
+  comments: IssueComment[],
+  headings: readonly string[] = DEFAULT_TEST_PLAN_HEADINGS,
+): TestPlanStatus {
   const sorted = [...comments].sort((a, b) => Date.parse(a.created) - Date.parse(b.created));
-  const plan = sorted.findLast((c) => isTestPlan(c.body));
+  const plan = sorted.findLast((c) => isTestPlan(c.body, headings));
   if (!plan) return { state: "none" };
   const testedAfter = sorted.some(
     (c) => Date.parse(c.created) > Date.parse(plan.created) && isTestReport(c.body),

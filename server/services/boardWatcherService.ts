@@ -51,6 +51,7 @@ import {
   DEFAULT_LIMITS,
   loadBoardWatcherConfig,
   rulesOf,
+  testPlanHeadingsOf,
   worksOffHours,
   type BoardWatcherConfig,
 } from "./boardWatcher/config.js";
@@ -461,7 +462,7 @@ async function lookLocked(byHand: boolean): Promise<void> {
               return;
             }
             // Started by hand (or no plan needed): tested even with no plan or one already tested.
-            const plan = testPlanStatus(issue.comments);
+            const plan = testPlanStatus(issue.comments, testPlanHeadingsOf(config));
             if (plan.state === "none") {
               if (state.forced.includes(issue.key) || !rulesOf(config).testRequiresPlan) {
                 state.pendingTests.push({ issue, planId: "" });

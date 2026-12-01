@@ -180,6 +180,14 @@ export const automationModes = {
     "Off: tasks without a plan are tested from the description.",
     "Desligado: tarefa sem plano é testada pela descrição.",
   ),
+  "automationModes.testQueue.planHeadings": dict(
+    "Test plan headings (one per line)",
+    "Títulos de plano de teste (um por linha)",
+  ),
+  "automationModes.testQueue.planHeadings.help": dict(
+    "A comment counts as a test plan when a line starts with one of these, followed by a list. Case and accents don't matter; empty = back to the default list.",
+    "Um comentário vale como plano de teste quando uma linha começa com um destes títulos e vem uma lista depois. Maiúsculas e acentos não importam; vazio = volta à lista padrão.",
+  ),
   "automationModes.rule.testSkipsUntestable": dict(
     "Leave hard plans to a person",
     "Deixar plano difícil para uma pessoa",

@@ -17,6 +17,7 @@ import {
   loadBoardWatcherConfig,
   rulesOf,
   saveRawConfig,
+  testPlanHeadingsOf,
   type BoardWatcherConfig,
 } from "./config.js";
 
@@ -103,6 +104,7 @@ export async function getAutomationSettings(): Promise<AutomationSettings> {
     features: featuresOf(config),
     limits,
     rules: rulesOf(config),
+    testPlanHeadings: testPlanHeadingsOf(config),
     businessHours: {
       start: hours.start,
       end: hours.end,
@@ -160,6 +162,15 @@ export async function saveAutomationSettings(body: unknown): Promise<AutomationS
     const rules = section(raw, "rules");
     if (value) delete rules[rule as AutomationRule];
     else rules[rule] = false;
+  }
+  if (input.testPlanHeadings !== undefined) {
+    const headings = input.testPlanHeadings;
+    if (!Array.isArray(headings) || headings.some((h) => typeof h !== "string")) {
+      throw new BadRequestError("BAD_SETTING", "testPlanHeadings must be a list of texts.");
+    }
+    const cleaned = [...new Set(headings.map((h) => h.trim()).filter(Boolean))];
+    if (cleaned.length) raw.testPlanHeadings = cleaned;
+    else delete raw.testPlanHeadings;
   }
   for (const [limit, value] of Object.entries(input.limits ?? {})) {
     const range = LIMIT_RANGES[limit as keyof AutomationLimits];

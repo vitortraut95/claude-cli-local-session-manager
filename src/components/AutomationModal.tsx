@@ -72,6 +72,7 @@ function applyInput(
     features: { ...current.features, ...input.features },
     limits: { ...current.limits, ...input.limits },
     rules: current.rules && { ...current.rules, ...input.rules },
+    testPlanHeadings: input.testPlanHeadings ?? current.testPlanHeadings,
     businessHours: { ...current.businessHours, ...input.businessHours },
   };
 }
@@ -256,6 +257,8 @@ export function AutomationModal({ onClose, focus }: AutomationModalProps) {
                     focus={focus}
                     rules={settings.rules}
                     onRulesChange={(rules) => void save({ rules })}
+                    testPlanHeadings={settings.testPlanHeadings}
+                    onTestPlanHeadingsChange={(testPlanHeadings) => void save({ testPlanHeadings })}
                   />
                 </section>
                 <div className="flex flex-col gap-6">

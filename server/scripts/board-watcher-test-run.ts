@@ -5,7 +5,7 @@
  * post and where the evidence is; `--notify` also sends the instant Teams notice a watched test
  * sends. `yarn board-watcher:test-run KEY [--notify]`.
  */
-import { loadBoardWatcherConfig } from "../services/boardWatcher/config.js";
+import { loadBoardWatcherConfig, testPlanHeadingsOf } from "../services/boardWatcher/config.js";
 import { runClaudeTest } from "../services/boardWatcher/claudeTester.js";
 import { flushNotices, noticeTestDone } from "../services/boardWatcher/instantNotices.js";
 import { jiraCredentialsFromEnv, searchIssues } from "../services/boardWatcher/jira.js";
@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   const firstReport = sorted.find((c) => isTestReport(c.body));
   const plan = sorted.findLast(
     (c) =>
-      isTestPlan(c.body) &&
+      isTestPlan(c.body, testPlanHeadingsOf(config)) &&
       (!firstReport || Date.parse(c.created) < Date.parse(firstReport.created)),
   );
   if (!plan) throw new Error(`${key} has no test plan.`);

@@ -63,6 +63,25 @@ export const AUTOMATION_RULES = {
     "retestAfterFix",
   ],
 } as const satisfies Partial<Record<Automation, readonly string[]>>;
+/** Headings that start a test plan in a ticket comment (`testPlan.ts`), until the user edits them
+ *  (`testPlanHeadings` in `boardWatcher.json`). Case and accents don't matter. */
+export const DEFAULT_TEST_PLAN_HEADINGS = [
+  "Como testar",
+  "Como validar",
+  "Pra testar",
+  "Para testar",
+  "Roteiro de teste",
+  "Passo a passo de teste",
+  "Cenários de teste",
+  "Casos de teste",
+  "Plano de teste",
+  "How to test",
+  "Test plan",
+  "Test scenarios",
+  "Test cases",
+  "Steps to test",
+];
+
 export type AutomationRule = (typeof AUTOMATION_RULES)[keyof typeof AUTOMATION_RULES][number];
 export type AutomationRules = Record<AutomationRule, boolean>;
 
@@ -97,6 +116,8 @@ export type AutomationSettings = {
   limits: AutomationLimits;
   /** Optional: an older backend omits it. */
   rules?: AutomationRules;
+  /** Headings that start a test plan in a comment. Optional: an older backend omits it. */
+  testPlanHeadings?: string[];
   businessHours: { start: string; end: string; days: number[]; timezone: string };
 };
 
@@ -105,6 +126,8 @@ export type AutomationSettingsInput = {
   features?: Partial<AutomationFeatures>;
   limits?: Partial<AutomationLimits>;
   rules?: Partial<AutomationRules>;
+  /** Empty = back to `DEFAULT_TEST_PLAN_HEADINGS`. */
+  testPlanHeadings?: string[];
   businessHours?: Partial<Pick<AutomationSettings["businessHours"], "start" | "end" | "days">>;
 };
 
